@@ -1,6 +1,5 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-import spacy
 from collections import Counter
 import argparse
 import os
@@ -8,7 +7,8 @@ import warnings
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
-_nlp = spacy.load("en_core_web_sm") # en_core_web_trf is slower but probably more accurate
+SPACY_MODEL = "en_core_web_sm" # en_core_web_trf is slower but probably more accurate
+_nlp = None
 _classifier = None
 LABELS = {"LABEL_0": "OBJ", "LABEL_1": "SUBJ"}
 
@@ -20,7 +20,7 @@ SPEECH = {
     "stress", "emphasize", "declare", "concede", "respond", "post", "confirm", "deny",
     "vow", "pledge", "conclude", "estimate",
 }
-# Speech verbs whose direct object can itself be the reported preposition (reflexive direct objectives)
+# Speech verbs whose direct object can itself be the reported preposition (reported propositions)
 REPORTING = {
     "find", "show", "report", "indicate", "suggest", "note", "estimate", "confirm",
     "conclude", "state", "announce", "predict", "reveal",
@@ -42,28 +42,19 @@ _EDGE_PUNCT = {",", ";", ":", "-", "–", "—"}
 _STRIP = " \t\n,;:-–—\"“”"
 
 
-""" Reference for parts of speech symbols:
-VERB = Verb
-PROPN = Proper Name
-PERSON = Personal Name
-DATE = Date Noun
-TIME = Time Noun
-ROOT
+def _get_nlp():
+    global _nlp
+    if _nlp is None:
+        import spacy
+        try:
+            _nlp = spacy.load(SPACY_MODEL)
+        except OSError as e:
+            raise RuntimeError(
+                f"spaCy model '{SPACY_MODEL}' is not installed. "
+                f"Run: python -m spacy download {SPACY_MODEL}"
+            ) from e
+    return _nlp
 
-nsubj
-nsubjpass
-ccomp
-parataxis
-cc
-appos = Appositive
-relcl
-acl
-compound
-conj
-dobj
-obj
-
-"""
 
 @dataclass
 class Claim:
@@ -424,7 +415,7 @@ def _claims_in(text: str, ranges, relaxed: bool, src: _Src | None) -> list[_Cand
         seg = text[a:b]
         if not seg.strip(): continue
         # Re-parse the isolated text so the gate and splitter see clean clauses
-        for sent in _nlp(seg).sents:
+        for sent in _get_nlp()(seg).sents:
             for part in _split_conj(sent):
                 if _is_claim(part, relaxed):
                     s0, e0 = _trim_chars(text, a + part[0].idx, a + part[-1].idx + len(part[-1].text))
@@ -463,7 +454,7 @@ def _candidates(doc) -> list[_Cand]:
             pending.extend(new)
             open_sents += 1
             if not in_quote and was_open:
-                # CLosing sentence usually carries attribution; backfill earlier parts
+                # Closing sentence usually carries attribution; backfill earlier parts
                 final = (att.src if att else None) or quote_src
                 for c in pending:
                     if c.src is None:
@@ -474,21 +465,14 @@ def _candidates(doc) -> list[_Cand]:
 
 
 def _device() -> int:
-    requested = os.getenv("PARTISAN_DEVICE", "auto").strip().lower()
-    if requested == "cpu":
+    if os.getenv("PARTISAN_DEVICE", "auto").strip().lower() == "cpu":
         return -1
-    if requested == "cuda":
-        try:
-            import torch
-            return 0 if torch.cuda.is_available() else -1
-        except Exception:
-            return -1
     try:
         import torch
         return 0 if torch.cuda.is_available() else -1
     except Exception:
         return -1
-    
+        
 
 def _classify(texts: list[str]) -> list[str]:
     global _classifier
@@ -520,7 +504,7 @@ def _to_claims(candidates: list[_Cand], kinds: list[str]) -> list[Claim]:
 
 def extract_many(texts: list[str], return_docs: bool = False):
     """Extract claims from many articles with one batched classifier call."""
-    docs = list(_nlp.pipe(texts, batch_size=8))
+    docs = list(_get_nlp().pipe(texts, batch_size=8))
     per_doc = [_candidates(d) for d in docs]
     flat = [c for cs in per_doc for c in cs]
     kinds = _classify([c.text for c in flat]) if flat else []
@@ -537,7 +521,7 @@ def extract_claims(text: str) -> list[Claim]:
 
 def _audit(texts):
     counts = Counter()
-    for doc in _nlp.pipe(texts, batch_size=64):
+    for doc in _get_nlp().pipe(texts, batch_size=64):
         for token in doc:
             if token.dep_ == "ccomp" and token.head.pos_ == "VERB" and token.head.lemma_ not in SPEECH:
                 counts[token.head.lemma_] += 1

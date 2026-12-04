@@ -189,7 +189,7 @@ def resolve_claims(
     rewrite_text: bool = True, plural: bool = False, clusters: list[Cluster] | None = None
 ) -> list[Claim]:
     """Replace pronoun and partial-name sources with full names, for all claims of one article at once."""
-    doc = doc if doc is not None else C._nlp(article)
+    doc = doc if doc is not None else C._get_nlp()(article)
     if clusters is None:
         clusters = (BACKENDS[backend] if isinstance(backend, str) else backend)(article, doc)
     canon = [_canonical(doc, cl) for cl in clusters]
