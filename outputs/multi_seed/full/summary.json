@@ -1,0 +1,51 @@
+{
+  "dataset": "Baly official media validation split",
+  "smoke_test": false,
+  "model_name": "roberta-base",
+  "training_articles": 26590,
+  "validation_articles": 2356,
+  "learning_rate": 2e-05,
+  "batch_size": 8,
+  "epochs": 3,
+  "seeds": [
+    42,
+    123,
+    789,
+    901,
+    1337
+  ],
+  "runs": [
+    {
+      "seed": 42,
+      "accuracy": 0.30178268251273344,
+      "macro_f1": 0.3000144600410178
+    },
+    {
+      "seed": 123,
+      "accuracy": 0.32215619694397285,
+      "macro_f1": 0.2875503877085766
+    },
+    {
+      "seed": 789,
+      "accuracy": 0.29244482173174874,
+      "macro_f1": 0.2870414033699126
+    },
+    {
+      "seed": 901,
+      "accuracy": 0.29159592529711376,
+      "macro_f1": 0.2902581433074425
+    },
+    {
+      "seed": 1337,
+      "accuracy": 0.32215619694397285,
+      "macro_f1": 0.28590377577619885
+    }
+  ],
+  "summary": {
+    "n_runs": 5,
+    "macro_f1_mean": 0.29015363404063,
+    "macro_f1_std": 0.0051336337632837,
+    "accuracy_mean": 0.30602716468591,
+    "accuracy_std": 0.013645861662078
+  }
+}

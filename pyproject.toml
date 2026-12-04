@@ -14,18 +14,24 @@ authors = [
     { name = "Sayed" },
 ]
 dependencies = [
-    # Core, near-certain regardless of modeling approach.
+    "accelerate",
+    "black",
+    "datasets",
+    "datasets",
+    "numpy",
     "numpy",
     "pandas",
-    "scikit-learn",
+    "pandas",
+    "pytest",
     "PyYAML",
+    "PyYAML",
+    "ruff",
+    "scikit-learn",
+    "scikit-learn",
+    "torch",
     "tqdm",
-    # Uncomment / add once the modeling approach (classical vs. transformer) is settled:
-    # "torch",
-    # "transformers",
-    # "datasets",
-    # "nltk",
-    # "matplotlib",
+    "tqdm",
+    "transformers",
 ]
 
 [project.optional-dependencies]
