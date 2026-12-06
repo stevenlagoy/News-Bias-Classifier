@@ -220,7 +220,8 @@ __marimo__/
 # Other
 data/
 !src/partisan_classifier/data/
-outputs/
+outputs/*
 .env
 __pycache__/
 *.egg-info/
+*.pk1

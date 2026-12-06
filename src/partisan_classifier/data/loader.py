@@ -29,10 +29,14 @@ _OOD_SECONDARY_BIAS_MAP = {
 
 def load_article_bias_prediction(raw_dir: str | Path) -> pd.DataFrame:
     """Load the Article-Bias-Prediction dataset into REQUIRED_COLUMNS schema."""
+    cache = Path(raw_dir) / "_articles_cache.pk1"
+    if cache.exists():
+        return pd.read_pickle(cache)
+    
     base = Path(raw_dir) / "article-bias-prediction" / "data" / "jsons"
     rows = []
     for f in base.glob("*.json"):
-        with open(f) as fh:
+        with open(f, encoding="utf-8") as fh:
             article = json.load(fh)
         bias = article.get("bias_text") or _BIAS_MAP.get(article.get("bias"))
         rows.append({
@@ -45,6 +49,8 @@ def load_article_bias_prediction(raw_dir: str | Path) -> pd.DataFrame:
     df = df.dropna(subset=["text", "label"])
     df = df[df["text"].str.strip() != ""]
     validate_schema(df)
+
+    df.to_pickle(cache)
     return df
 
 def load_qbias(raw_dir: str | Path) -> pd.DataFrame:

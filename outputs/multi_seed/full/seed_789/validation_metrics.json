@@ -1,0 +1,14 @@
+[
+  {
+    "epoch": 1.0,
+    "validation_macro_f1": 0.2870414033699126
+  },
+  {
+    "epoch": 2.0,
+    "validation_macro_f1": 0.2653998249216521
+  },
+  {
+    "epoch": 3.0,
+    "validation_macro_f1": 0.27461255009254154
+  }
+]
